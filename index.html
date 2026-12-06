@@ -1,0 +1,1984 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EvenSplit - Bill & Tip Splitter</title>
+    <meta name="description" content="Fair-share bill and tip calculator with zero penny disparity, live settlement breakdown, and local storage persistence." />
+    <meta property="og:title" content="EvenSplit - Bill & Tip Splitter" />
+    <meta property="og:description" content="Fair-share bill and tip calculator with zero penny disparity, live settlement breakdown, and local storage persistence." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+
+        /* Primary: Deep Plum */
+        --primary: #581C87;
+        --primary-hover: #45126B;
+        --primary-light: #F3E8FF;
+
+        /* Accent: Warm Sunset Amber */
+        --accent: #F59E0B;
+        --accent-hover: #D97706;
+        --accent-light: rgba(245, 158, 11, 0.15);
+        --accent-text: #92400E;
+
+        /* Backgrounds: Lavender Tint in Light Mode */
+        --bg-page: #FAF5FF;
+        --bg-header: rgba(250, 245, 255, 0.88);
+        --bg-card: rgba(255, 255, 255, 0.92);
+        --bg-card-subtle: #F3E8FF;
+        --bg-input: #FFFFFF;
+        --border-color: #E9D5FF;
+        --border-subtle: #D8B4FE;
+
+        /* High-contrast Typography */
+        --text-primary: #3B0764;
+        --text-secondary: #581C87;
+        --text-muted: #7E22CE;
+
+        --success: #16A34A;
+        --success-light: #F0FDF4;
+        --success-border: #BBF7D0;
+
+        --warning-bg: #FFFBEB;
+        --warning-border: #FDE68A;
+        --warning-text: #92400E;
+
+        /* Dark box / Grand total */
+        --dark-box-bg: #3B0764;
+        --dark-box-text: #FFFFFF;
+
+        --shadow-sm: 0 1px 3px rgba(88, 28, 135, 0.08);
+        --shadow-card: 0 4px 24px -2px rgba(88, 28, 135, 0.08), 0 2px 6px -1px rgba(88, 28, 135, 0.04);
+        --glass-blur: blur(12px);
+      }
+
+      html.dark {
+        /* Primary: Vibrant Deep Plum */
+        --primary: #9333EA;
+        --primary-hover: #A855F7;
+        --primary-light: rgba(147, 51, 234, 0.2);
+
+        /* Accent: Warm Sunset Amber */
+        --accent: #F59E0B;
+        --accent-hover: #FBBF24;
+        --accent-light: rgba(245, 158, 11, 0.2);
+        --accent-text: #FDE68A;
+
+        /* Background: Midnight Plum in Dark Mode */
+        --bg-page: #1A0C27;
+        --bg-header: rgba(26, 12, 39, 0.9);
+        --bg-card: rgba(38, 18, 59, 0.88);
+        --bg-card-subtle: #2A133E;
+        --bg-input: #200E31;
+        --border-color: #3E1A5E;
+        --border-subtle: #5B2788;
+
+        /* High-contrast Typography in Dark Mode */
+        --text-primary: #FAF5FF;
+        --text-secondary: #E9D5FF;
+        --text-muted: #D8B4FE;
+
+        --success: #22C55E;
+        --success-light: rgba(34, 197, 94, 0.15);
+        --success-border: rgba(34, 197, 94, 0.35);
+
+        --warning-bg: rgba(120, 53, 15, 0.3);
+        --warning-border: rgba(245, 158, 11, 0.45);
+        --warning-text: #FDE68A;
+
+        --dark-box-bg: #12071C;
+        --dark-box-text: #FFFFFF;
+
+        --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.55);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        background-color: var(--bg-page);
+        color: var(--text-primary);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.5;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      /* Monospace Tabular Figures */
+      .font-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Navbar */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--bg-header);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border-bottom: 1px solid var(--border-color);
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .header-container {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-decoration: none;
+        color: var(--text-primary);
+        font-weight: 700;
+        font-size: 1.15rem;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-icon {
+        width: 32px;
+        height: 32px;
+        background: var(--primary);
+        color: #FAF5FF;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(88, 28, 135, 0.25);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+
+      .nav-pills {
+        display: none;
+      }
+
+      @media (min-width: 680px) {
+        .nav-pills {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+          font-size: 0.75rem;
+          color: var(--text-muted);
+          font-weight: 500;
+        }
+      }
+
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .currency-select, .theme-toggle-btn {
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card-subtle);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .currency-select {
+        padding: 0 0.6rem;
+        outline: none;
+      }
+
+      .currency-select:focus, .theme-toggle-btn:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-light);
+      }
+
+      .theme-toggle-btn {
+        width: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Main container */
+      main {
+        flex: 1;
+        max-width: 1024px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 1.5rem 1.25rem 3rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      /* Hero Title */
+      .hero-title-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      @media (min-width: 640px) {
+        .hero-title-section {
+          flex-direction: row;
+          align-items: flex-end;
+          justify-content: space-between;
+        }
+      }
+
+      .hero-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+      }
+
+      .hero-subtitle {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .hero-badge {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: var(--accent-text);
+        background: var(--accent-light);
+        padding: 0.2rem 0.5rem;
+        border-radius: 6px;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+
+      /* Warning Banner */
+      .warning-banner {
+        display: none;
+        padding: 1rem 1.25rem;
+        border-radius: 12px;
+        background: var(--warning-bg);
+        border: 1px solid var(--warning-border);
+        color: var(--warning-text);
+        font-size: 0.825rem;
+        animation: slideDown 0.2s ease-out;
+      }
+
+      .warning-banner.visible {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .warning-icon {
+        font-size: 1.15rem;
+        line-height: 1;
+      }
+
+      /* Layout grid */
+      .app-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      @media (min-width: 960px) {
+        .app-grid {
+          grid-template-columns: 430px 1fr;
+        }
+      }
+
+      /* Glassmorphism Cards */
+      .glass-card {
+        background: var(--bg-card);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: var(--shadow-card);
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      @media (max-width: 480px) {
+        .glass-card {
+          padding: 1.15rem;
+        }
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.25rem;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .card-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .card-desc {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      .reset-btn {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 0.35rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: all 0.15s ease;
+      }
+
+      .reset-btn:hover {
+        background: var(--bg-card-subtle);
+        color: var(--text-primary);
+        border-color: var(--border-subtle);
+      }
+
+      /* Form controls */
+      .form-group {
+        margin-bottom: 1.25rem;
+      }
+
+      .form-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.4rem;
+      }
+
+      .form-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+
+      .form-hint {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      .input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .input-adornment {
+        position: absolute;
+        left: 0.85rem;
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--accent);
+        pointer-events: none;
+      }
+
+      input[type="text"], input[type="number"] {
+        width: 100%;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-input);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.9rem;
+        padding: 0 0.85rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input.has-adornment {
+        padding-left: 2.25rem;
+        font-family: var(--font-mono);
+        font-weight: 600;
+      }
+
+      input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-light);
+        background: var(--bg-card);
+      }
+
+      /* Quick preset chips */
+      .chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.5rem;
+      }
+
+      .chip-btn {
+        background: var(--bg-card-subtle);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        border-radius: 6px;
+        padding: 0.25rem 0.55rem;
+        font-size: 0.7rem;
+        cursor: pointer;
+        transition: all 0.12s ease;
+      }
+
+      .chip-btn:hover {
+        background: var(--accent-light);
+        color: var(--accent-text);
+        border-color: var(--accent);
+      }
+
+      .chip-btn.active {
+        background: var(--accent-light);
+        color: var(--accent-text);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* Tip grid */
+      .tip-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
+      }
+
+      @media (min-width: 480px) {
+        .tip-grid {
+          grid-template-columns: repeat(7, 1fr);
+        }
+      }
+
+      .tip-btn {
+        height: 38px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card-subtle);
+        color: var(--text-primary);
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.12s ease;
+      }
+
+      .tip-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+
+      .tip-btn.active {
+        background: var(--accent);
+        color: #1A0C27;
+        border-color: var(--accent);
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+      }
+
+      .custom-tip-container {
+        display: none;
+        margin-top: 0.5rem;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .custom-tip-container.visible {
+        display: flex;
+      }
+
+      /* Stepper */
+      .stepper-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .stepper-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card-subtle);
+        color: var(--text-primary);
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.12s ease;
+        touch-action: manipulation;
+      }
+
+      .stepper-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--accent-light);
+        color: var(--accent-text);
+      }
+
+      .stepper-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+
+      .stepper-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .stepper-input {
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+
+      /* Collapsible extra charges & names */
+      .accordion-card {
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 1.25rem;
+      }
+
+      .accordion-header {
+        width: 100%;
+        padding: 0.65rem 0.85rem;
+        background: var(--bg-card-subtle);
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        font-family: inherit;
+        text-align: left;
+        transition: background-color 0.15s ease;
+      }
+
+      .accordion-header:hover {
+        background: var(--border-color);
+      }
+
+      .accordion-content {
+        display: none;
+        padding: 0.85rem;
+        background: var(--bg-card);
+        border-top: 1px solid var(--border-color);
+      }
+
+      .accordion-content.open {
+        display: block;
+      }
+
+      .names-list {
+        max-height: 220px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .name-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .name-idx {
+        width: 50px;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      .name-input {
+        height: 34px !important;
+        font-size: 0.8rem !important;
+      }
+
+      /* Primary Button (Deep Plum with Sunset Amber glow & focus) */
+      .btn-primary {
+        width: 100%;
+        height: 48px;
+        border-radius: 12px;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        background: var(--primary);
+        color: #FAF5FF;
+        font-family: inherit;
+        font-size: 0.925rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 14px rgba(88, 28, 135, 0.35);
+        transition: all 0.15s ease;
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-hover);
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+        transform: translateY(-1px);
+      }
+
+      .btn-primary:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--accent);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      /* Right Column: Settlement & Breakdown */
+      #empty-state-view {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 3rem 1.5rem;
+        border: 2px dashed var(--border-color);
+        border-radius: 16px;
+        background: var(--bg-card);
+        min-height: 380px;
+      }
+
+      .empty-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: var(--accent-light);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+
+      .empty-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.35rem;
+      }
+
+      .empty-desc {
+        font-size: 0.825rem;
+        color: var(--text-muted);
+        max-width: 320px;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+      }
+
+      .sample-bill-btn {
+        background: var(--accent-light);
+        border: 1px solid var(--accent);
+        color: var(--accent-text);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: all 0.15s ease;
+      }
+
+      .sample-bill-btn:hover {
+        background: var(--accent);
+        color: #1A0C27;
+      }
+
+      /* Results View */
+      #results-view {
+        display: none;
+        flex-direction: column;
+        gap: 1.25rem;
+        animation: fadeIn 0.25s ease-out;
+      }
+
+      #results-view.visible {
+        display: flex;
+      }
+
+      .grand-card {
+        background: var(--dark-box-bg);
+        color: var(--dark-box-text);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-card);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .grand-card::after {
+        content: '';
+        position: absolute;
+        top: -60px;
+        right: -60px;
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(88, 28, 135, 0.2) 70%);
+        filter: blur(40px);
+        pointer-events: none;
+      }
+
+      .grand-top-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .grand-label {
+        font-size: 0.75rem;
+        color: #E9D5FF;
+        font-weight: 500;
+      }
+
+      .grand-total-num {
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-top: 2px;
+        color: #FFFFFF;
+      }
+
+      .grand-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      /* Copy Button (Warm Sunset Amber Highlight) */
+      .copy-btn {
+        background: var(--accent);
+        border: none;
+        color: #1A0C27;
+        padding: 0.5rem 0.85rem;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        transition: all 0.15s ease;
+      }
+
+      .copy-btn:hover {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+
+      /* Itemized breakdown grid */
+      .itemized-metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      @media (min-width: 480px) {
+        .itemized-metrics-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      .metric-cell {
+        padding: 0.65rem;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+      }
+
+      .metric-lbl {
+        font-size: 0.68rem;
+        color: #D8B4FE;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .metric-val {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #FAF5FF;
+      }
+
+      .zero-disparity-banner {
+        margin-top: 0.85rem;
+        padding: 0.6rem 0.85rem;
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: #FDE68A;
+        font-size: 0.725rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* Individual breakdown cards list */
+      .shares-card {
+        background: var(--bg-card);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: var(--shadow-card);
+      }
+
+      .progress-bar-container {
+        margin: 0.75rem 0 1rem 0;
+        padding: 0.75rem;
+        background: var(--bg-card-subtle);
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+      }
+
+      .progress-bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.725rem;
+        font-family: var(--font-mono);
+        color: var(--text-secondary);
+        margin-bottom: 0.35rem;
+      }
+
+      .progress-track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--border-color);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--accent);
+        transition: width 0.3s ease;
+        border-radius: 999px;
+      }
+
+      .person-card-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .person-card {
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        transition: all 0.15s ease;
+      }
+
+      .person-card.paid {
+        background: var(--success-light);
+        border-color: var(--success-border);
+        opacity: 0.9;
+      }
+
+      .person-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .paid-checkbox {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        border: 2px solid var(--border-subtle);
+        background: var(--bg-input);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        color: transparent;
+        transition: all 0.15s ease;
+      }
+
+      .paid-checkbox:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+
+      .person-card.paid .paid-checkbox {
+        background: var(--success);
+        border-color: var(--success);
+        color: #fff;
+      }
+
+      .person-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .person-card.paid .person-name {
+        text-decoration: line-through;
+        color: var(--text-muted);
+      }
+
+      .penny-badge {
+        font-size: 0.65rem;
+        font-family: var(--font-mono);
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+        background: var(--accent-light);
+        color: var(--accent-text);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        font-weight: 600;
+      }
+
+      .person-sub-meta {
+        font-size: 0.7rem;
+        font-family: var(--font-mono);
+        color: var(--text-muted);
+        margin-top: 1px;
+      }
+
+      .person-right {
+        text-align: right;
+      }
+
+      .person-amount {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      /* Toast Notification */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 100;
+        background: var(--primary);
+        color: #FAF5FF;
+        padding: 0.75rem 1.15rem;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(88, 28, 135, 0.4);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        animation: toastIn 0.2s ease-out;
+      }
+
+      .toast.visible {
+        display: flex;
+      }
+
+      /* Footer */
+      footer {
+        border-top: 1px solid var(--border-color);
+        padding: 1.25rem;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      /* Keyframes */
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes toastIn {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Top Header -->
+    <header>
+      <div class="header-container">
+        <a href="#" class="brand">
+          <div class="brand-icon">÷</div>
+          <span>EvenSplit</span>
+        </a>
+
+        <div class="nav-pills">
+          <span>Zero-Penny Disparity</span>
+          <span>·</span>
+          <span>Live Itemized Split</span>
+          <span>·</span>
+          <span>Offline Autosaved</span>
+        </div>
+
+        <div class="header-controls">
+          <select id="currency-select" class="currency-select" aria-label="Select Currency">
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+            <option value="INR">₹ INR</option>
+            <option value="JPY">¥ JPY</option>
+          </select>
+
+          <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme">
+            🌙
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+      <div class="hero-title-section">
+        <div>
+          <h1 class="hero-title">Fair-Share Bill Splitter</h1>
+          <p class="hero-subtitle">Penny-accurate settlement with live auto-calculation and zero disparity.</p>
+        </div>
+        <div class="hero-badge">Local Storage Active</div>
+      </div>
+
+      <!-- Warning Banner -->
+      <div id="warning-banner" class="warning-banner" role="alert">
+        <div class="warning-icon">⚠️</div>
+        <div id="warning-text">Please enter a valid bill amount greater than 0 and at least 1 person.</div>
+      </div>
+
+      <!-- Grid layout -->
+      <div class="app-grid">
+        <!-- Left: Form Controls -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Bill Parameters</h2>
+              <p class="card-desc">Amount, tip, tax & party size</p>
+            </div>
+            <button id="reset-btn" class="reset-btn" type="button" title="Reset all inputs">
+              ↺ Reset
+            </button>
+          </div>
+
+          <!-- Occasion Name -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="occasion-input" class="form-label">Occasion / Note</label>
+            </div>
+            <input type="text" id="occasion-input" placeholder="e.g. Friday Sushi Dinner" maxlength="60" />
+            <div class="chips-row">
+              <button class="chip-btn occasion-chip" type="button" data-val="Dinner">Dinner</button>
+              <button class="chip-btn occasion-chip" type="button" data-val="Brunch">Brunch</button>
+              <button class="chip-btn occasion-chip" type="button" data-val="Drinks">Drinks</button>
+              <button class="chip-btn occasion-chip" type="button" data-val="Groceries">Groceries</button>
+              <button class="chip-btn occasion-chip" type="button" data-val="Cabin Trip">Cabin Trip</button>
+            </div>
+          </div>
+
+          <!-- Bill Subtotal -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="bill-amount" class="form-label">Total Bill Subtotal</label>
+              <span class="form-hint">Items / Food subtotal</span>
+            </div>
+            <div class="input-wrapper">
+              <span id="currency-symbol-adorn" class="input-adornment">$</span>
+              <input type="number" id="bill-amount" class="has-adornment" step="0.01" min="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <!-- Itemized Tax & Service Charge Collapsible -->
+          <div class="accordion-card">
+            <button id="extra-accordion-toggle" class="accordion-header" type="button">
+              <span>Itemized Tax & Service Charge</span>
+              <span id="extra-accordion-arrow">▼</span>
+            </button>
+            <div id="extra-accordion-content" class="accordion-content">
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <div class="form-label-row">
+                  <label for="tax-input" class="form-label">Sales Tax (%)</label>
+                  <span id="tax-amount-preview" class="form-hint font-mono">+0.00</span>
+                </div>
+                <input type="number" id="tax-input" step="0.01" min="0" max="100" placeholder="0" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <div class="form-label-row">
+                  <label for="service-input" class="form-label">Service Charge (%)</label>
+                  <span id="service-amount-preview" class="form-hint font-mono">+0.00</span>
+                </div>
+                <input type="number" id="service-input" step="0.01" min="0" max="100" placeholder="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tip Selection -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label class="form-label">Tip Percentage</label>
+              <span id="tip-amount-preview" class="form-hint font-mono">Tip: $0.00</span>
+            </div>
+            <div class="tip-grid">
+              <button type="button" class="tip-btn" data-tip="0">0%</button>
+              <button type="button" class="tip-btn" data-tip="10">10%</button>
+              <button type="button" class="tip-btn" data-tip="15">15%</button>
+              <button type="button" class="tip-btn active" data-tip="18">18%</button>
+              <button type="button" class="tip-btn" data-tip="20">20%</button>
+              <button type="button" class="tip-btn" data-tip="25">25%</button>
+              <button type="button" class="tip-btn" data-tip="custom">Custom</button>
+            </div>
+            <div id="custom-tip-wrap" class="custom-tip-container">
+              <input type="number" id="custom-tip-input" min="0" max="100" step="1" placeholder="Custom tip %" />
+            </div>
+          </div>
+
+          <!-- Number of People -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="people-count" class="form-label">Number of People</label>
+              <span class="form-hint">Integer only (min 1)</span>
+            </div>
+            <div class="stepper-row">
+              <button id="step-down" class="stepper-btn" type="button" aria-label="Decrease party size">-</button>
+              <input type="number" id="people-count" class="stepper-input" min="1" max="50" step="1" value="2" />
+              <button id="step-up" class="stepper-btn" type="button" aria-label="Increase party size">+</button>
+            </div>
+          </div>
+
+          <!-- Participant Names Collapsible -->
+          <div class="accordion-card">
+            <button id="names-accordion-toggle" class="accordion-header" type="button">
+              <span>Participant Custom Names</span>
+              <span id="names-accordion-arrow">▼</span>
+            </button>
+            <div id="names-accordion-content" class="accordion-content open">
+              <div id="names-list" class="names-list">
+                <!-- Injected via JavaScript -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Trigger -->
+          <button id="calc-btn" class="btn-primary" type="button">
+            <span>Calculate Split</span>
+          </button>
+        </div>
+
+        <!-- Right: Results or Empty State -->
+        <div id="right-column">
+          <!-- Empty State -->
+          <div id="empty-state-view">
+            <div class="empty-icon">🧾</div>
+            <h3 class="empty-title">Settlement Ready</h3>
+            <p class="empty-desc">Enter your bill amount and party size to generate an exact penny-perfect settlement breakdown.</p>
+            <button id="sample-fill-btn" class="sample-bill-btn" type="button">
+              <span>Try with sample bill ($84.50 for 3 people)</span>
+            </button>
+          </div>
+
+          <!-- Results View -->
+          <div id="results-view">
+            <!-- Grand Total Card -->
+            <div class="grand-card">
+              <div class="grand-top-row">
+                <div>
+                  <div id="res-occasion-label" class="grand-label">Grand Total</div>
+                  <div id="res-total-amount" class="grand-total-num font-mono">$0.00</div>
+                </div>
+                <div class="grand-actions">
+                  <button id="copy-btn" class="copy-btn" type="button">
+                    <span>Copy Breakdown</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Itemized breakdown row -->
+              <div class="itemized-metrics-grid">
+                <div class="metric-cell">
+                  <span class="metric-lbl">Subtotal</span>
+                  <span id="res-subtotal" class="metric-val font-mono">$0.00</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-lbl" id="res-tax-lbl">Tax (0%)</span>
+                  <span id="res-tax-amount" class="metric-val font-mono">$0.00</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-lbl" id="res-service-lbl">Service (0%)</span>
+                  <span id="res-service-amount" class="metric-val font-mono">$0.00</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-lbl" id="res-tip-lbl">Tip (18%)</span>
+                  <span id="res-tip-amount" class="metric-val font-mono">$0.00</span>
+                </div>
+              </div>
+
+              <!-- Zero-Penny Disparity Guarantee Banner -->
+              <div class="zero-disparity-banner font-mono">
+                <span>✓ Exact Split: All individual shares equal the grand total</span>
+                <span id="res-penny-note"></span>
+              </div>
+            </div>
+
+            <!-- Shares and Payment Tracker Card -->
+            <div class="shares-card">
+              <div class="card-header" style="margin-bottom: 0.5rem;">
+                <div>
+                  <h3 class="card-title">Individual Breakdown</h3>
+                  <p class="card-desc">Interactive "Mark as Paid" checkboxes</p>
+                </div>
+                <button id="toggle-all-paid-btn" class="reset-btn" type="button">
+                  Mark All Paid
+                </button>
+              </div>
+
+              <!-- Progress bar -->
+              <div class="progress-bar-container">
+                <div class="progress-bar-label">
+                  <span id="paid-count-label">Payment Status: 0 of 2 paid (0%)</span>
+                  <span id="settled-status-badge">Pending</span>
+                </div>
+                <div class="progress-track">
+                  <div id="paid-progress-fill" class="progress-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <!-- Participant Cards -->
+              <div id="shares-list" class="person-card-list">
+                <!-- Dynamically generated shares -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      EvenSplit · Pure Vanilla HTML, CSS & JavaScript · Zero Penny Disparity Guaranteed
+    </footer>
+
+    <!-- Toast Feedback -->
+    <div id="toast" class="toast" role="status">
+      <span id="toast-text">Receipt copied to clipboard!</span>
+    </div>
+
+    <!-- Plain JavaScript Application Logic -->
+    <script>
+      (function () {
+        'use strict';
+
+        const STORAGE_KEY = 'evensplit_vanilla_v1';
+        const THEME_KEY = 'evensplit_theme_v1';
+
+        const CURRENCIES = {
+          USD: '$',
+          EUR: '€',
+          GBP: '£',
+          INR: '₹',
+          JPY: '¥'
+        };
+
+        // State object
+        const state = {
+          occasion: '',
+          billAmount: '',
+          taxPercent: 0,
+          servicePercent: 0,
+          tipPercent: 18,
+          isCustomTip: false,
+          customTip: '',
+          numberOfPeople: 2,
+          currency: 'USD',
+          personNames: {},
+          paidStatus: {},
+          theme: 'light'
+        };
+
+        // DOM elements
+        const billInput = document.getElementById('bill-amount');
+        const occasionInput = document.getElementById('occasion-input');
+        const taxInput = document.getElementById('tax-input');
+        const serviceInput = document.getElementById('service-input');
+        const peopleInput = document.getElementById('people-count');
+        const stepDownBtn = document.getElementById('step-down');
+        const stepUpBtn = document.getElementById('step-up');
+        const resetBtn = document.getElementById('reset-btn');
+        const calcBtn = document.getElementById('calc-btn');
+        const sampleFillBtn = document.getElementById('sample-fill-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const toggleAllPaidBtn = document.getElementById('toggle-all-paid-btn');
+        const currencySelect = document.getElementById('currency-select');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const currencySymbolAdorn = document.getElementById('currency-symbol-adorn');
+        const tipButtons = document.querySelectorAll('.tip-btn');
+        const customTipWrap = document.getElementById('custom-tip-wrap');
+        const customTipInput = document.getElementById('custom-tip-input');
+        const tipPreview = document.getElementById('tip-amount-preview');
+        const taxPreview = document.getElementById('tax-amount-preview');
+        const servicePreview = document.getElementById('service-amount-preview');
+        const namesListEl = document.getElementById('names-list');
+        const warningBanner = document.getElementById('warning-banner');
+        const warningText = document.getElementById('warning-text');
+        const emptyStateView = document.getElementById('empty-state-view');
+        const resultsView = document.getElementById('results-view');
+        const sharesListEl = document.getElementById('shares-list');
+        const resOccasionLabel = document.getElementById('res-occasion-label');
+        const resTotalAmount = document.getElementById('res-total-amount');
+        const resSubtotal = document.getElementById('res-subtotal');
+        const resTaxLbl = document.getElementById('res-tax-lbl');
+        const resTaxAmount = document.getElementById('res-tax-amount');
+        const resServiceLbl = document.getElementById('res-service-lbl');
+        const resServiceAmount = document.getElementById('res-service-amount');
+        const resTipLbl = document.getElementById('res-tip-lbl');
+        const resTipAmount = document.getElementById('res-tip-amount');
+        const resPennyNote = document.getElementById('res-penny-note');
+        const paidCountLabel = document.getElementById('paid-count-label');
+        const settledStatusBadge = document.getElementById('settled-status-badge');
+        const paidProgressFill = document.getElementById('paid-progress-fill');
+        const toastEl = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+
+        // Collapsibles
+        const extraToggle = document.getElementById('extra-accordion-toggle');
+        const extraContent = document.getElementById('extra-accordion-content');
+        const extraArrow = document.getElementById('extra-accordion-arrow');
+        const namesToggle = document.getElementById('names-accordion-toggle');
+        const namesContent = document.getElementById('names-accordion-content');
+        const namesArrow = document.getElementById('names-accordion-arrow');
+
+        extraToggle.addEventListener('click', () => {
+          extraContent.classList.toggle('open');
+          extraArrow.textContent = extraContent.classList.contains('open') ? '▲' : '▼';
+        });
+
+        namesToggle.addEventListener('click', () => {
+          namesContent.classList.toggle('open');
+          namesArrow.textContent = namesContent.classList.contains('open') ? '▲' : '▼';
+        });
+
+        // Format Currency Helper
+        function formatMoney(amount, symbol) {
+          if (isNaN(amount) || !isFinite(amount)) return symbol + '0.00';
+          return symbol + Math.abs(amount).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        }
+
+        // Show toast
+        let toastTimeout = null;
+        function showToast(message) {
+          toastText.textContent = message;
+          toastEl.classList.add('visible');
+          if (toastTimeout) clearTimeout(toastTimeout);
+          toastTimeout = setTimeout(() => {
+            toastEl.classList.remove('visible');
+          }, 3000);
+        }
+
+        // Apply Theme
+        function applyTheme(theme) {
+          state.theme = theme;
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            themeToggleBtn.textContent = '☀️';
+          } else {
+            document.documentElement.classList.remove('dark');
+            themeToggleBtn.textContent = '🌙';
+          }
+          try {
+            localStorage.setItem(THEME_KEY, theme);
+          } catch (e) {}
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Initialize Theme from Storage or System
+        try {
+          const savedTheme = localStorage.getItem(THEME_KEY);
+          if (savedTheme === 'light' || savedTheme === 'dark') {
+            applyTheme(savedTheme);
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            applyTheme('dark');
+          } else {
+            applyTheme('light');
+          }
+        } catch (e) {
+          applyTheme('light');
+        }
+
+        // Currency change
+        currencySelect.addEventListener('change', (e) => {
+          state.currency = e.target.value;
+          currencySymbolAdorn.textContent = CURRENCIES[state.currency] || '$';
+          updateCalculations();
+          saveState();
+        });
+
+        // Occasion Chips
+        document.querySelectorAll('.occasion-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            occasionInput.value = chip.dataset.val;
+            state.occasion = chip.dataset.val;
+            updateCalculations();
+            saveState();
+          });
+        });
+
+        // Tip selection
+        tipButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            tipButtons.forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const tipVal = btn.dataset.tip;
+            if (tipVal === 'custom') {
+              state.isCustomTip = true;
+              customTipWrap.classList.add('visible');
+              const customVal = parseFloat(customTipInput.value);
+              state.tipPercent = isNaN(customVal) ? 0 : customVal;
+            } else {
+              state.isCustomTip = false;
+              customTipWrap.classList.remove('visible');
+              state.tipPercent = parseFloat(tipVal) || 0;
+            }
+            updateCalculations();
+            saveState();
+          });
+        });
+
+        customTipInput.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.customTip = e.target.value;
+          state.tipPercent = isNaN(val) ? 0 : Math.max(0, val);
+          updateCalculations();
+          saveState();
+        });
+
+        // Stepper controls
+        stepDownBtn.addEventListener('click', () => {
+          const current = parseInt(peopleInput.value, 10) || 1;
+          if (current > 1) {
+            peopleInput.value = current - 1;
+            handlePeopleChange();
+          }
+        });
+
+        stepUpBtn.addEventListener('click', () => {
+          const current = parseInt(peopleInput.value, 10) || 1;
+          if (current < 50) {
+            peopleInput.value = current + 1;
+            handlePeopleChange();
+          }
+        });
+
+        // Force integer-only input on people input
+        peopleInput.addEventListener('keydown', (e) => {
+          if (['.', 'e', 'E', '-', '+'].includes(e.key)) {
+            e.preventDefault();
+          }
+        });
+
+        peopleInput.addEventListener('input', () => {
+          const raw = peopleInput.value.replace(/[^0-9]/g, '');
+          peopleInput.value = raw;
+          handlePeopleChange();
+        });
+
+        function handlePeopleChange() {
+          const val = parseInt(peopleInput.value, 10);
+          state.numberOfPeople = isNaN(val) ? 0 : val;
+          renderParticipantNamesInputs();
+          updateCalculations();
+          saveState();
+        }
+
+        // Bill input sanitation
+        billInput.addEventListener('keydown', (e) => {
+          if (['e', 'E', '-', '+'].includes(e.key)) {
+            e.preventDefault();
+          }
+        });
+
+        billInput.addEventListener('input', () => {
+          state.billAmount = billInput.value;
+          updateCalculations();
+          saveState();
+        });
+
+        occasionInput.addEventListener('input', () => {
+          state.occasion = occasionInput.value;
+          updateCalculations();
+          saveState();
+        });
+
+        taxInput.addEventListener('input', () => {
+          const val = parseFloat(taxInput.value);
+          state.taxPercent = isNaN(val) ? 0 : Math.max(0, val);
+          updateCalculations();
+          saveState();
+        });
+
+        serviceInput.addEventListener('input', () => {
+          const val = parseFloat(serviceInput.value);
+          state.servicePercent = isNaN(val) ? 0 : Math.max(0, val);
+          updateCalculations();
+          saveState();
+        });
+
+        // Render Participant Names Inputs
+        function renderParticipantNamesInputs() {
+          const n = Math.max(1, state.numberOfPeople || 1);
+          namesListEl.innerHTML = '';
+
+          for (let i = 1; i <= n; i++) {
+            const row = document.createElement('div');
+            row.className = 'name-row';
+
+            const idxSpan = document.createElement('span');
+            idxSpan.className = 'name-idx';
+            idxSpan.textContent = '#' + i;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'name-input';
+            input.placeholder = 'Person ' + i;
+            input.value = state.personNames[i] || '';
+            input.maxLength = 35;
+
+            input.addEventListener('input', (e) => {
+              state.personNames[i] = e.target.value.trim();
+              updateCalculations();
+              saveState();
+            });
+
+            row.appendChild(idxSpan);
+            row.appendChild(input);
+            namesListEl.appendChild(row);
+          }
+        }
+
+        // Exact Cent Split Algorithm
+        function calculateSplitData() {
+          const symbol = CURRENCIES[state.currency] || '$';
+          const billNum = parseFloat(state.billAmount);
+          const people = parseInt(state.numberOfPeople, 10);
+
+          // Validation
+          if (isNaN(billNum) || billNum <= 0 || isNaN(people) || people < 1 || !Number.isInteger(people)) {
+            return null;
+          }
+
+          // Compute cents precisely using integer math
+          const billCents = Math.round(billNum * 100);
+          const taxCents = Math.round(billCents * (state.taxPercent / 100));
+          const serviceCents = Math.round(billCents * (state.servicePercent / 100));
+          const tipCents = Math.round(billCents * (state.tipPercent / 100));
+          const totalCents = billCents + taxCents + serviceCents + tipCents;
+
+          const baseShareCents = Math.floor(totalCents / people);
+          const remainderCents = totalCents % people;
+
+          const baseBillCentsPerPerson = Math.floor(billCents / people);
+          const remainderBillCents = billCents % people;
+
+          const shares = [];
+          for (let i = 0; i < people; i++) {
+            const extra = i < remainderCents;
+            const personShareCents = baseShareCents + (extra ? 1 : 0);
+            const defaultName = 'Person ' + (i + 1);
+            const customName = state.personNames[i + 1] || defaultName;
+
+            shares.push({
+              id: i + 1,
+              name: customName,
+              share: personShareCents / 100,
+              shareCents: personShareCents,
+              hasExtraPenny: extra,
+              isPaid: Boolean(state.paidStatus[i + 1])
+            });
+          }
+
+          return {
+            billAmount: billCents / 100,
+            taxAmount: taxCents / 100,
+            serviceAmount: serviceCents / 100,
+            tipAmount: tipCents / 100,
+            totalAmount: totalCents / 100,
+            totalCents: totalCents,
+            people: people,
+            remainderCents: remainderCents,
+            shares: shares,
+            symbol: symbol
+          };
+        }
+
+        // Live update calculation and DOM
+        function updateCalculations() {
+          const symbol = CURRENCIES[state.currency] || '$';
+          const billNum = parseFloat(state.billAmount) || 0;
+
+          // Update small previews
+          if (billNum > 0) {
+            tipPreview.textContent = 'Tip: ' + formatMoney(billNum * (state.tipPercent / 100), symbol);
+            taxPreview.textContent = '+' + formatMoney(billNum * (state.taxPercent / 100), symbol);
+            servicePreview.textContent = '+' + formatMoney(billNum * (state.servicePercent / 100), symbol);
+          } else {
+            tipPreview.textContent = 'Tip: ' + symbol + '0.00';
+            taxPreview.textContent = '+' + symbol + '0.00';
+            servicePreview.textContent = '+' + symbol + '0.00';
+          }
+
+          const calc = calculateSplitData();
+
+          // Edge case validation check
+          const billRaw = billInput.value.trim();
+          const peopleRaw = peopleInput.value.trim();
+          const isBillInvalid = billRaw !== '' && (isNaN(billNum) || billNum <= 0);
+          const isPeopleInvalid = isNaN(state.numberOfPeople) || state.numberOfPeople <= 0;
+
+          if (isBillInvalid || isPeopleInvalid) {
+            let errorMsg = 'Please correct the following:';
+            if (isBillInvalid) errorMsg += ' Bill amount must be greater than 0.';
+            if (isPeopleInvalid) errorMsg += ' Party size must be at least 1 person.';
+            warningText.textContent = errorMsg;
+            warningBanner.classList.add('visible');
+            resultsView.classList.remove('visible');
+            emptyStateView.style.display = 'flex';
+            return;
+          } else {
+            warningBanner.classList.remove('visible');
+          }
+
+          // If no calculation (e.g. empty bill on load)
+          if (!calc) {
+            resultsView.classList.remove('visible');
+            emptyStateView.style.display = 'flex';
+            return;
+          }
+
+          // Render populated results
+          emptyStateView.style.display = 'none';
+          resultsView.classList.add('visible');
+
+          resOccasionLabel.textContent = state.occasion.trim() ? 'Occasion · ' + state.occasion : 'Grand Total Settlement';
+          resTotalAmount.textContent = formatMoney(calc.totalAmount, symbol);
+          resSubtotal.textContent = formatMoney(calc.billAmount, symbol);
+          resTaxLbl.textContent = 'Tax (' + state.taxPercent + '%)';
+          resTaxAmount.textContent = formatMoney(calc.taxAmount, symbol);
+          resServiceLbl.textContent = 'Service (' + state.servicePercent + '%)';
+          resServiceAmount.textContent = formatMoney(calc.serviceAmount, symbol);
+          resTipLbl.textContent = 'Tip (' + state.tipPercent + '%)';
+          resTipAmount.textContent = formatMoney(calc.tipAmount, symbol);
+
+          if (calc.remainderCents > 0) {
+            resPennyNote.textContent = '+' + calc.remainderCents + '¢ rounding distributed fairly';
+          } else {
+            resPennyNote.textContent = 'Zero penny disparity guaranteed';
+          }
+
+          // Render individual breakdown cards
+          sharesListEl.innerHTML = '';
+          let paidCount = 0;
+
+          calc.shares.forEach((person) => {
+            if (person.isPaid) paidCount++;
+
+            const card = document.createElement('div');
+            card.className = 'person-card' + (person.isPaid ? ' paid' : '');
+
+            const left = document.createElement('div');
+            left.className = 'person-left';
+
+            const checkbox = document.createElement('div');
+            checkbox.className = 'paid-checkbox';
+            checkbox.textContent = '✓';
+            checkbox.setAttribute('role', 'checkbox');
+            checkbox.setAttribute('aria-checked', person.isPaid ? 'true' : 'false');
+            checkbox.setAttribute('title', 'Mark as paid');
+            checkbox.addEventListener('click', () => {
+              state.paidStatus[person.id] = !person.isPaid;
+              updateCalculations();
+              saveState();
+            });
+
+            const info = document.createElement('div');
+            const nameEl = document.createElement('div');
+            nameEl.className = 'person-name';
+            nameEl.textContent = person.name;
+
+            if (person.hasExtraPenny) {
+              const badge = document.createElement('span');
+              badge.className = 'penny-badge';
+              badge.textContent = '+0.01 rounded';
+              badge.title = 'Fair cent allocated so total equals bill exact';
+              nameEl.appendChild(badge);
+            }
+
+            const subMeta = document.createElement('div');
+            subMeta.className = 'person-sub-meta';
+            subMeta.textContent = person.isPaid ? 'Paid' : 'Unpaid · Click box to mark paid';
+
+            info.appendChild(nameEl);
+            info.appendChild(subMeta);
+            left.appendChild(checkbox);
+            left.appendChild(info);
+
+            const right = document.createElement('div');
+            right.className = 'person-right';
+
+            const amt = document.createElement('div');
+            amt.className = 'person-amount font-mono';
+            amt.textContent = formatMoney(person.share, symbol);
+
+            right.appendChild(amt);
+            card.appendChild(left);
+            card.appendChild(right);
+            sharesListEl.appendChild(card);
+          });
+
+          // Update Progress
+          const pct = Math.round((paidCount / calc.people) * 100);
+          paidCountLabel.textContent = 'Payment Status: ' + paidCount + ' of ' + calc.people + ' paid (' + pct + '%)';
+          paidProgressFill.style.width = pct + '%';
+          if (paidCount === calc.people && calc.people > 0) {
+            settledStatusBadge.textContent = '✓ Fully Settled';
+            settledStatusBadge.style.color = 'var(--success)';
+            toggleAllPaidBtn.textContent = 'Reset to Unpaid';
+          } else {
+            settledStatusBadge.textContent = (calc.people - paidCount) + ' pending';
+            settledStatusBadge.style.color = 'var(--warning-text)';
+            toggleAllPaidBtn.textContent = 'Mark All Paid';
+          }
+        }
+
+        // Toggle all paid
+        toggleAllPaidBtn.addEventListener('click', () => {
+          const calc = calculateSplitData();
+          if (!calc) return;
+          const allPaid = calc.shares.every((s) => s.isPaid);
+          for (let i = 1; i <= calc.people; i++) {
+            state.paidStatus[i] = !allPaid;
+          }
+          updateCalculations();
+          saveState();
+          showToast(!allPaid ? 'All members marked as paid' : 'All members marked as unpaid');
+        });
+
+        // Copy Breakdown
+        copyBtn.addEventListener('click', () => {
+          const calc = calculateSplitData();
+          if (!calc) return;
+
+          const title = state.occasion.trim() || 'EvenSplit Bill Breakdown';
+          const div = '────────────────────────────────────';
+          const lines = [
+            '🧾 ' + title,
+            div,
+            'Subtotal:      ' + formatMoney(calc.billAmount, calc.symbol),
+          ];
+
+          if (state.taxPercent > 0) {
+            lines.push('Tax (' + state.taxPercent + '%):        ' + formatMoney(calc.taxAmount, calc.symbol));
+          }
+          if (state.servicePercent > 0) {
+            lines.push('Service (' + state.servicePercent + '%):    ' + formatMoney(calc.serviceAmount, calc.symbol));
+          }
+          lines.push('Tip (' + state.tipPercent + '%):        ' + formatMoney(calc.tipAmount, calc.symbol));
+          lines.push('Grand Total:   ' + formatMoney(calc.totalAmount, calc.symbol));
+          lines.push('Party Size:    ' + calc.people + ' people');
+          lines.push('┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄');
+          lines.push('Settlement Breakdown:');
+
+          calc.shares.forEach((p) => {
+            const extra = p.hasExtraPenny ? ' (+0.01 fair cent)' : '';
+            const status = p.isPaid ? ' [PAID]' : ' [PENDING]';
+            lines.push('• ' + p.name + ': ' + formatMoney(p.share, calc.symbol) + extra + status);
+          });
+
+          lines.push(div);
+          lines.push('Verification: Sum of shares = ' + formatMoney(calc.totalAmount, calc.symbol) + ' exact.');
+          lines.push('Generated with EvenSplit');
+
+          const text = lines.join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              showToast('Itemized receipt copied to clipboard!');
+            }).catch(() => {
+              showToast('Could not access clipboard');
+            });
+          } else {
+            showToast('Clipboard not supported');
+          }
+        });
+
+        // Reset
+        resetBtn.addEventListener('click', () => {
+          state.occasion = '';
+          state.billAmount = '';
+          state.taxPercent = 0;
+          state.servicePercent = 0;
+          state.tipPercent = 18;
+          state.isCustomTip = false;
+          state.customTip = '';
+          state.numberOfPeople = 2;
+          state.personNames = {};
+          state.paidStatus = {};
+
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {}
+
+          syncStateToForm();
+          updateCalculations();
+          showToast('All fields and stored state reset');
+        });
+
+        // Manual Calculate Split Button
+        calcBtn.addEventListener('click', () => {
+          const calc = calculateSplitData();
+          if (!calc) {
+            warningText.textContent = 'Please enter a bill amount greater than 0 and at least 1 person.';
+            warningBanner.classList.add('visible');
+            return;
+          }
+          updateCalculations();
+          showToast('Split calculated successfully!');
+          if (window.innerWidth < 960) {
+            resultsView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+
+        // Sample Bill Fill
+        sampleFillBtn.addEventListener('click', () => {
+          state.occasion = 'Team Pizza & Salad';
+          state.billAmount = '84.50';
+          state.taxPercent = 8.875;
+          state.servicePercent = 0;
+          state.tipPercent = 18;
+          state.isCustomTip = false;
+          state.customTip = '';
+          state.numberOfPeople = 3;
+          state.personNames = { 1: 'Jordan', 2: 'Taylor', 3: 'Morgan' };
+          state.paidStatus = { 1: true };
+
+          syncStateToForm();
+          updateCalculations();
+          saveState();
+          showToast('Loaded sample bill details!');
+        });
+
+        // Save state to LocalStorage
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {}
+        }
+
+        // Sync State to Form DOM Elements
+        function syncStateToForm() {
+          occasionInput.value = state.occasion;
+          billInput.value = state.billAmount;
+          taxInput.value = state.taxPercent > 0 ? state.taxPercent : '';
+          serviceInput.value = state.servicePercent > 0 ? state.servicePercent : '';
+          peopleInput.value = state.numberOfPeople;
+          currencySelect.value = state.currency;
+          currencySymbolAdorn.textContent = CURRENCIES[state.currency] || '$';
+
+          tipButtons.forEach((btn) => {
+            const val = btn.dataset.tip;
+            if (state.isCustomTip && val === 'custom') {
+              btn.classList.add('active');
+            } else if (!state.isCustomTip && parseFloat(val) === state.tipPercent) {
+              btn.classList.add('active');
+            } else {
+              btn.classList.remove('active');
+            }
+          });
+
+          if (state.isCustomTip) {
+            customTipWrap.classList.add('visible');
+            customTipInput.value = state.customTip;
+          } else {
+            customTipWrap.classList.remove('visible');
+          }
+
+          if (state.taxPercent > 0 || state.servicePercent > 0) {
+            extraContent.classList.add('open');
+            extraArrow.textContent = '▲';
+          }
+
+          renderParticipantNamesInputs();
+        }
+
+        // Restore State on Initial Load
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            Object.assign(state, parsed);
+          }
+        } catch (e) {}
+
+        syncStateToForm();
+        updateCalculations();
+      })();
+    </script>
+  </body>
+</html>

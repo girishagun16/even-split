@@ -1,0 +1,8 @@
+{
+  "name": "Remix EvenSplit - Bill \u0026 Tip Splitter",
+  "description": "Fair-share bill and tip calculator with zero penny disparity, live settlement breakdown, and local storage persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
